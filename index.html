@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AliadoPro — Gestão de Contatos</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #060f04; font-family: Georgia, serif; color: #d4f7c5; min-height: 100vh; }
+input, select, button, textarea { font-family: Georgia, serif; }
+.header { background: linear-gradient(180deg,#0d1f0f,#060f04); border-bottom: 1px solid #1d3d10; padding: 14px 20px; }
+.header-inner { display: flex; align-items: center; justify-content: space-between; max-width: 700px; margin: 0 auto; }
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon { width: 38px; height: 38px; background: linear-gradient(135deg,#2d7a1b,#7cfc00); border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 19px; }
+.logo-title { font-weight: 800; font-size: 19px; color: #7cfc00; }
+.logo-sub { font-size: 10px; color: #3d6a2d; letter-spacing: 1px; }
+.header-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.btn-ghost { background: rgba(124,252,0,0.08); border: 1px solid rgba(124,252,0,0.25); border-radius: 10px; padding: 8px 10px; color: #7cfc00; cursor: pointer; font-size: 11px; font-weight: 700; }
+.btn-primary { background: linear-gradient(135deg,#2d7a1b,#7cfc00); color: #0a1a08; border: none; border-radius: 10px; padding: 8px 14px; font-weight: 800; font-size: 13px; cursor: pointer; }
+.btn-danger { background: rgba(220,50,50,0.12); border: 1px solid rgba(220,50,50,0.3); border-radius: 8px; padding: 6px 10px; color: #ff6b6b; cursor: pointer; font-size: 12px; font-weight: 700; }
+.btn-edit { background: rgba(124,252,0,0.08); border: 1px solid rgba(124,252,0,0.2); border-radius: 8px; padding: 6px 10px; color: #7cfc00; cursor: pointer; font-size: 13px; }
+.tabs { background: #0d1f0f; border-bottom: 1px solid #1d3d10; }
+.tabs-inner { display: flex; max-width: 700px; margin: 0 auto; }
+.tab { flex: 1; padding: 12px 8px; background: none; border: none; border-bottom: 2px solid transparent; color: #3d6a2d; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.2s; }
+.tab.active { border-bottom: 2px solid #7cfc00; color: #7cfc00; }
+.content { max-width: 700px; margin: 0 auto; padding: 16px; }
+.stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 16px; }
+.stat-card { background: #0d1f0f; border: 1px solid #1d3d10; border-radius: 12px; padding: 12px; text-align: center; }
+.stat-icon { font-size: 20px; margin-bottom: 3px; }
+.stat-value { font-size: 20px; font-weight: 800; color: #7cfc00; }
+.stat-label { font-size: 10px; color: #3d6a2d; text-transform: uppercase; letter-spacing: 0.8px; }
+.search-box { background: #0d1f0f; border: 1px solid #1d3d10; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+.search-input-wrap { position: relative; margin-bottom: 10px; }
+.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #3d6a2d; }
+.search-input { width: 100%; background: #0a1a08; border: 1px solid #2d5a1b; border-radius: 10px; padding: 11px 13px 11px 36px; color: #d4f7c5; font-size: 14px; outline: none; }
+.search-clear { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #5a8a4a; cursor: pointer; font-size: 17px; }
+.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.filter-sel { background: #0a1a08; border: 1px solid #2d5a1b; border-radius: 8px; padding: 8px 10px; color: #3d6a2d; font-size: 12px; outline: none; width: 100%; }
+.filter-sel.has-value { color: #d4f7c5; }
+.cards { display: flex; flex-direction: column; gap: 10px; }
+.card { background: #0d1f0f; border: 1px solid #1d3d10; border-radius: 16px; padding: 16px; }
+.card-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.avatar { width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg,#1a4a0d,#2d7a1b); border: 1px solid #3d8a2b; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800; color: #7cfc00; flex-shrink: 0; overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.card-info { flex: 1; min-width: 0; }
+.card-name { font-weight: 800; font-size: 15px; color: #d4f7c5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-sub { font-size: 12px; color: #5a8a4a; margin-top: 2px; }
+.card-date { font-size: 11px; color: #3d6a2d; margin-top: 2px; }
+.card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.card-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.link-btn { display: flex; align-items: center; gap: 8px; border-radius: 10px; padding: 9px 11px; text-decoration: none; }
+.link-btn-wa { background: rgba(37,211,102,0.08); border: 1px solid rgba(37,211,102,0.2); }
+.link-btn-em { background: rgba(124,252,0,0.06); border: 1px solid rgba(124,252,0,0.15); }
+.link-label { font-size: 10px; font-weight: 700; text-transform: uppercase; }
+.link-label-wa { color: #25d366; }
+.link-label-em { color: #7cfc00; }
+.link-value { font-size: 12px; color: #d4f7c5; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100px; }
+.card-obs { background: #0a1a08; border-radius: 10px; padding: 8px 12px; font-size: 12px; color: #5a8a4a; border-left: 3px solid #2d5a1b; margin-top: 4px; }
+.empty { text-align: center; padding: 40px 20px; color: #3d6a2d; }
+.empty-icon { font-size: 44px; margin-bottom: 10px; }
+.empty-title { font-size: 15px; font-weight: 700; color: #5a8a4a; margin-bottom: 6px; }
+.msg-import { border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; font-size: 13px; font-weight: 700; text-align: center; }
+.msg-ok { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: #10b981; }
+.msg-warn { background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); color: #f59e0b; }
+.city-card { background: #0d1f0f; border: 1px solid #1d3d10; border-radius: 14px; overflow: hidden; margin-bottom: 12px; }
+.city-header { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1d3d10; background: #0a1a08; }
+.city-name { font-weight: 800; font-size: 15px; color: #7cfc00; }
+.city-count-badge { background: linear-gradient(135deg,#2d7a1b,#7cfc00); border-radius: 20px; padding: 4px 14px; font-size: 13px; font-weight: 800; color: #0a1a08; }
+.city-contacts { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.city-contact-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #0a1a08; border-radius: 10px; }
+.map-tip { background: #0d1f0f; border: 1px solid #1d3d10; border-radius: 14px; padding: 14px; margin-bottom: 14px; font-size: 13px; color: #5a8a4a; line-height: 1.6; }
+.map-city-link { display: flex; align-items: center; justify-content: space-between; background: #0d1f0f; border: 1px solid #1d3d10; border-radius: 14px; padding: 16px; text-decoration: none; margin-bottom: 10px; }
+.map-city-icon { width: 42px; height: 42px; background: linear-gradient(135deg,#1a4a0d,#2d7a1b); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.map-city-name { font-weight: 800; font-size: 15px; color: #7cfc00; }
+.map-city-sub { font-size: 12px; color: #3d6a2d; margin-top: 2px; }
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 300; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal { background: #0d1f0f; border: 1px solid #2d5a1b; border-radius: 20px; padding: 24px; width: 480px; max-width: 100%; max-height: 92vh; overflow-y: auto; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.modal-title { font-weight: 800; font-size: 17px; color: #7cfc00; }
+.modal-close { background: #1a3a0d; border: 1px solid #2d5a1b; color: #7cfc00; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 16px; }
+.field { margin-bottom: 13px; }
+.field label { font-size: 11px; color: #5a8a4a; display: block; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+.field input, .field select { width: 100%; background: #0a1a08; border: 1px solid #2d5a1b; border-radius: 10px; padding: 10px 13px; color: #d4f7c5; font-size: 14px; outline: none; }
+.field select option { background: #0a1a08; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.foto-wrap { display: flex; align-items: center; gap: 12px; }
+.foto-preview { width: 56px; height: 56px; border-radius: 12px; background: #0a1a08; border: 2px dashed #2d5a1b; display: flex; align-items: center; justify-content: center; font-size: 24px; color: #3d6a2d; overflow: hidden; flex-shrink: 0; }
+.foto-preview img { width: 100%; height: 100%; object-fit: cover; }
+.foto-btns { display: flex; flex-direction: column; gap: 6px; }
+.modal-footer { display: flex; gap: 10px; margin-top: 14px; }
+.btn-cancel { background: rgba(124,252,0,0.08); border: 1px solid rgba(124,252,0,0.25); border-radius: 12px; padding: 11px 18px; color: #7cfc00; cursor: pointer; font-weight: 700; font-size: 14px; }
+.btn-save { flex: 1; background: linear-gradient(135deg,#2d7a1b,#7cfc00); color: #0a1a08; border: none; border-radius: 12px; padding: 11px; font-weight: 800; font-size: 14px; cursor: pointer; }
+.confirm-text { color: #9ab89a; margin-bottom: 22px; line-height: 1.6; }
+.confirm-btns { display: flex; gap: 10px; }
+.btn-confirm-cancel { flex: 1; background: rgba(124,252,0,0.08); border: 1px solid rgba(124,252,0,0.25); border-radius: 12px; padding: 11px; color: #7cfc00; cursor: pointer; font-weight: 700; }
+.btn-confirm-del { flex: 1; background: rgba(220,50,50,0.12); border: 1px solid rgba(220,50,50,0.3); border-radius: 12px; padding: 11px; color: #ff6b6b; cursor: pointer; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+var STORAGE_KEY = "aliado_pro_v2";
+var PROFISSOES = ["Vereador","Empresário","Professor","Médico","Advogado","Engenheiro","Comerciante","Agricultor","Servidor Público","Liderança Comunitária","Outro"];
+
+function loadContatos() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch(e) { return []; }
+}
+function saveContatos(lista) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(lista)); } catch(e) {}
+}
+
+var state = {
+  contatos: loadContatos(),
+  tab: "contatos",
+  busca: "",
+  filtroCidade: "",
+  filtroProfissao: "",
+  modal: null,
+  editando: null,
+  confirmaDelete: null,
+  msgImport: "",
+  form: { nome:"", telefone:"", email:"", profissao:"", cidade:"", bairro:"", dataVisita:"", observacao:"", foto:"" }
+};
+
+function setState(obj) {
+  Object.assign(state, obj);
+  render();
+}
+
+function getInitials(nome) {
+  return nome ? nome.split(" ").slice(0,2).map(function(n){ return n[0]; }).join("").toUpperCase() : "?";
+}
+
+function getCidades() {
+  return Array.from(new Set(state.contatos.map(function(c){ return c.cidade; }).filter(Boolean))).sort();
+}
+
+function getFiltrados() {
+  return state.contatos.filter(function(c) {
+    var ok = !state.busca || [c.nome,c.telefone,c.email,c.profissao,c.cidade,c.bairro,c.observacao].some(function(f){
+      return f && f.toLowerCase().includes(state.busca.toLowerCase());
+    });
+    var cOk = !state.filtroCidade || c.cidade === state.filtroCidade;
+    var pOk = !state.filtroProfissao || c.profissao === state.filtroProfissao;
+    return ok && cOk && pOk;
+  });
+}
+
+function getRelatorioCidade() {
+  return getCidades().map(function(cidade) {
+    var lista = state.contatos.filter(function(c){ return c.cidade === cidade; });
+    return { cidade:cidade, total:lista.length, contatos:lista };
+  }).sort(function(a,b){ return b.total - a.total; });
+}
+
+function exportarPDF() {
+  var filtrados = getFiltrados();
+  var conteudo = filtrados.map(function(c, i) {
+    return "<div style='margin-bottom:20px;padding:16px;border:1px solid #ccc;border-radius:8px;page-break-inside:avoid'>" +
+      "<h3 style='margin:0 0 8px;color:#1a4a0d'>" + (i+1) + ". " + c.nome + "</h3>" +
+      (c.profissao ? "<p style='margin:4px 0;color:#555'><b>Profissão:</b> " + c.profissao + "</p>" : "") +
+      ((c.cidade||c.bairro) ? "<p style='margin:4px 0;color:#555'><b>Local:</b> " + [c.bairro,c.cidade].filter(Boolean).join(", ") + "</p>" : "") +
+      (c.telefone ? "<p style='margin:4px 0;color:#555'><b>WhatsApp:</b> " + c.telefone + "</p>" : "") +
+      (c.email ? "<p style='margin:4px 0;color:#555'><b>E-mail:</b> " + c.email + "</p>" : "") +
+      (c.dataVisita ? "<p style='margin:4px 0;color:#555'><b>Data da visita:</b> " + new Date(c.dataVisita+"T12:00:00").toLocaleDateString("pt-BR") + "</p>" : "") +
+      (c.observacao ? "<p style='margin:4px 0;color:#555'><b>Obs:</b> " + c.observacao + "</p>" : "") +
+      "</div>";
+  }).join("");
+
+  var html = "<!DOCTYPE html><html><head><meta charset='utf-8'><title>AliadoPro</title>" +
+    "<style>body{font-family:Arial,sans-serif;padding:32px;max-width:800px;margin:0 auto}h1{color:#1a4a0d;border-bottom:3px solid #2d7a1b;padding-bottom:12px}.resumo{background:#f0fdf0;padding:14px;border-radius:8px;margin-bottom:24px;border:1px solid #c6efc6}@media print{button{display:none}}</style>" +
+    "</head><body>" +
+    "<button onclick='window.print()' style='margin-bottom:20px;background:#1a4a0d;color:#7cfc00;border:none;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer'>🖨️ Imprimir / Salvar como PDF</button>" +
+    "<h1>🤝 AliadoPro — Lista de Contatos</h1>" +
+    "<div class='resumo'><b>Total:</b> " + filtrados.length + " contatos &nbsp;|&nbsp; <b>Gerado em:</b> " + new Date().toLocaleDateString("pt-BR") + "</div>" +
+    conteudo + "</body></html>";
+
+  var janela = window.open("", "_blank");
+  if (janela) { janela.document.write(html); janela.document.close(); }
+}
+
+function baixarModelo() {
+  var csv = "Nome,Telefone,Email,Profissao,Cidade,Bairro,DataVisita,Observacao\n";
+  csv += "João da Silva,11999998888,joao@email.com,Empresário,São Paulo,Centro,2024-04-01,Liderança no bairro\n";
+  csv += "Maria Souza,21988887777,maria@email.com,Professora,Rio de Janeiro,Copacabana,2024-04-02,Apoiadora confirmada\n";
+  var blob = new Blob(["\uFEFF" + csv], { type:"text/csv;charset=utf-8;" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = "modelo-aliados.csv"; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importarCSV(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    var texto = ev.target.result;
+    var linhas = texto.split("\n").filter(function(l){ return l.trim(); });
+    if (linhas.length < 2) return;
+    var header = linhas[0].split(",").map(function(h){ return h.trim().toLowerCase().replace(/[^a-z]/g,""); });
+    var novos = [];
+    for (var i = 1; i < linhas.length; i++) {
+      var cols = linhas[i].split(",").map(function(c){ return c.trim().replace(/^"|"$/g,""); });
+      var obj = { id:Date.now()+i, nome:"", telefone:"", email:"", profissao:"", cidade:"", bairro:"", dataVisita:"", observacao:"", foto:"" };
+      header.forEach(function(h, idx) {
+        if (h.includes("nome")) obj.nome = cols[idx]||"";
+        else if (h.includes("tel")||h.includes("fone")||h.includes("whats")) obj.telefone = cols[idx]||"";
+        else if (h.includes("mail")) obj.email = cols[idx]||"";
+        else if (h.includes("prof")) obj.profissao = cols[idx]||"";
+        else if (h.includes("cidad")) obj.cidade = cols[idx]||"";
+        else if (h.includes("bairro")) obj.bairro = cols[idx]||"";
+        else if (h.includes("data")||h.includes("visit")) obj.dataVisita = cols[idx]||"";
+        else if (h.includes("obs")) obj.observacao = cols[idx]||"";
+      });
+      if (obj.nome) novos.push(obj);
+    }
+    var msg = novos.length > 0 ? "✅ " + novos.length + " contato(s) importado(s)!" : "⚠️ Nenhum contato encontrado.";
+    if (novos.length > 0) {
+      state.contatos = state.contatos.concat(novos);
+      saveContatos(state.contatos);
+    }
+    setState({ msgImport: msg });
+    setTimeout(function(){ setState({ msgImport: "" }); }, 4000);
+  };
+  reader.readAsText(file, "UTF-8");
+  e.target.value = "";
+}
+
+function salvar() {
+  if (!state.form.nome.trim()) return;
+  if (state.editando) {
+    state.contatos = state.contatos.map(function(c){
+      return c.id === state.editando.id ? Object.assign({}, c, state.form) : c;
+    });
+  } else {
+    state.contatos = state.contatos.concat([Object.assign({ id:Date.now() }, state.form)]);
+  }
+  saveContatos(state.contatos);
+  setState({ modal:null, editando:null, form:{ nome:"",telefone:"",email:"",profissao:"",cidade:"",bairro:"",dataVisita:"",observacao:"",foto:"" } });
+}
+
+function deletar(id) {
+  state.contatos = state.contatos.filter(function(c){ return c.id !== id; });
+  saveContatos(state.contatos);
+  setState({ confirmaDelete:null });
+}
+
+function setForm(key, val) {
+  state.form = Object.assign({}, state.form, { [key]: val });
+  render();
+}
+
+function render() {
+  var filtrados = getFiltrados();
+  var cidades = getCidades();
+  var relatorio = getRelatorioCidade();
+
+  var html = "";
+
+  // Header
+  html += '<div class="header"><div class="header-inner">';
+  html += '<div class="logo"><div class="logo-icon">🤝</div><div><div class="logo-title">AliadoPro</div><div class="logo-sub">GESTÃO DE CONTATOS</div></div></div>';
+  html += '<div class="header-btns">';
+  html += '<button class="btn-ghost" onclick="baixarModelo()">📥 Modelo</button>';
+  html += '<button class="btn-ghost" onclick="document.getElementById(\'import-input\').click()">📤 Importar</button>';
+  html += '<input id="import-input" type="file" accept=".csv" style="display:none" onchange="importarCSV(event)">';
+  html += '<button class="btn-ghost" onclick="exportarPDF()">📄 PDF</button>';
+  html += '<button class="btn-primary" onclick="setState({modal:\'form\',editando:null,form:{nome:\'\',telefone:\'\',email:\'\',profissao:\'\',cidade:\'\',bairro:\'\',dataVisita:\'\',observacao:\'\',foto:\'\'}})">+ Novo</button>';
+  html += '</div></div></div>';
+
+  // Tabs
+  html += '<div class="tabs"><div class="tabs-inner">';
+  [["contatos","👥 Aliados"],["relatorio","📊 Cidades"],["mapa","🗺️ Mapa"]].forEach(function(t){
+    html += '<button class="tab' + (state.tab===t[0]?' active':'') + '" onclick="setState({tab:\'' + t[0] + '\'})">' + t[1] + '</button>';
+  });
+  html += '</div></div>';
+
+  // Content
+  html += '<div class="content">';
+
+  // Stats
+  html += '<div class="stats">';
+  [["👥","Total",state.contatos.length],["🏙️","Cidades",cidades.length],["🔍","Filtrados",filtrados.length]].forEach(function(s){
+    html += '<div class="stat-card"><div class="stat-icon">' + s[0] + '</div><div class="stat-value">' + s[2] + '</div><div class="stat-label">' + s[1] + '</div></div>';
+  });
+  html += '</div>';
+
+  // Msg import
+  if (state.msgImport) {
+    var cls = state.msgImport.startsWith("✅") ? "msg-import msg-ok" : "msg-import msg-warn";
+    html += '<div class="' + cls + '">' + state.msgImport + '</div>';
+  }
+
+  // CONTATOS TAB
+  if (state.tab === "contatos") {
+    html += '<div class="search-box">';
+    html += '<div class="search-input-wrap"><span class="search-icon">🔍</span>';
+    html += '<input class="search-input" placeholder="Buscar por nome, cidade, bairro..." value="' + state.busca.replace(/"/g,'&quot;') + '" oninput="setState({busca:this.value})">';
+    if (state.busca) html += '<button class="search-clear" onclick="setState({busca:\'\'})">✕</button>';
+    html += '</div>';
+    html += '<div class="filters">';
+    html += '<select class="filter-sel' + (state.filtroCidade?' has-value':'') + '" onchange="setState({filtroCidade:this.value})">';
+    html += '<option value="">🏙️ Todas as cidades</option>';
+    cidades.forEach(function(c){ html += '<option value="' + c + '"' + (state.filtroCidade===c?' selected':'') + '>' + c + '</option>'; });
+    html += '</select>';
+    html += '<select class="filter-sel' + (state.filtroProfissao?' has-value':'') + '" onchange="setState({filtroProfissao:this.value})">';
+    html += '<option value="">💼 Todas profissões</option>';
+    PROFISSOES.forEach(function(p){ html += '<option value="' + p + '"' + (state.filtroProfissao===p?' selected':'') + '>' + p + '</option>'; });
+    html += '</select>';
+    html += '</div></div>';
+
+    if (filtrados.length === 0) {
+      html += '<div class="empty"><div class="empty-icon">🤝</div>';
+      html += '<div class="empty-title">' + (state.contatos.length===0 ? 'Nenhum aliado cadastrado' : 'Nenhum resultado') + '</div>';
+      html += '<div>' + (state.contatos.length===0 ? 'Clique em "+ Novo" para começar' : 'Tente uma busca diferente') + '</div></div>';
+    } else {
+      html += '<div class="cards">';
+      filtrados.forEach(function(c) {
+        var initials = getInitials(c.nome);
+        var avatarContent = c.foto ? '<img src="' + c.foto + '" alt="">' : initials;
+        html += '<div class="card">';
+        html += '<div class="card-top">';
+        html += '<div class="avatar">' + avatarContent + '</div>';
+        html += '<div class="card-info"><div class="card-name">' + c.nome + '</div>';
+        var sub = [c.profissao, c.bairro, c.cidade].filter(Boolean).join(" • ");
+        if (sub) html += '<div class="card-sub">' + sub + '</div>';
+        if (c.dataVisita) html += '<div class="card-date">📅 Visita: ' + new Date(c.dataVisita+"T12:00:00").toLocaleDateString("pt-BR") + '</div>';
+        html += '</div>';
+        html += '<div class="card-actions">';
+        html += '<button class="btn-edit" onclick=\'abrirEdit(' + JSON.stringify(c).replace(/'/g,"&#39;") + ')\'>✏️</button>';
+        html += '<button class="btn-danger" onclick="setState({confirmaDelete:' + c.id + '})">🗑️</button>';
+        html += '</div></div>';
+        html += '<div class="card-links">';
+        if (c.telefone) html += '<a class="link-btn link-btn-wa" href="https://wa.me/55' + c.telefone.replace(/\D/g,"") + '" target="_blank"><span>💬</span><div><div class="link-label link-label-wa">WhatsApp</div><div class="link-value">' + c.telefone + '</div></div></a>';
+        if (c.email) html += '<a class="link-btn link-btn-em" href="mailto:' + c.email + '"><span>📧</span><div><div class="link-label link-label-em">E-mail</div><div class="link-value">' + c.email + '</div></div></a>';
+        html += '</div>';
+        if (c.observacao) html += '<div class="card-obs">📝 ' + c.observacao + '</div>';
+        html += '</div>';
+      });
+      html += '</div>';
+    }
+  }
+
+  // RELATÓRIO TAB
+  if (state.tab === "relatorio") {
+    if (relatorio.length === 0) {
+      html += '<div class="empty"><div class="empty-icon">🏙️</div><div class="empty-title">Nenhuma cidade cadastrada</div></div>';
+    } else {
+      relatorio.forEach(function(r) {
+        html += '<div class="city-card">';
+        html += '<div class="city-header"><div><div class="city-name">🏙️ ' + r.cidade + '</div><div style="font-size:12px;color:#3d6a2d;margin-top:2px">' + r.total + ' aliado' + (r.total!==1?'s':'') + '</div></div>';
+        html += '<span class="city-count-badge">' + r.total + '</span></div>';
+        html += '<div class="city-contacts">';
+        r.contatos.forEach(function(c) {
+          var avatarContent = c.foto ? '<img src="' + c.foto + '" alt="" style="width:36px;height:36px;border-radius:9px;object-fit:cover">' : getInitials(c.nome);
+          html += '<div class="city-contact-row">';
+          html += '<div class="avatar" style="width:36px;height:36px;border-radius:9px;font-size:13px">' + avatarContent + '</div>';
+          html += '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px;color:#d4f7c5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + c.nome + '</div>';
+          var sub2 = [c.profissao, c.bairro].filter(Boolean).join(" • ");
+          if (sub2) html += '<div style="font-size:11px;color:#5a8a4a">' + sub2 + '</div>';
+          html += '</div>';
+          if (c.telefone) html += '<a href="https://wa.me/55' + c.telefone.replace(/\D/g,"") + '" target="_blank" style="background:rgba(37,211,102,0.1);border:1px solid rgba(37,211,102,0.2);border-radius:8px;padding:5px 8px;text-decoration:none;font-size:15px">💬</a>';
+          html += '</div>';
+        });
+        html += '</div></div>';
+      });
+    }
+  }
+
+  // MAPA TAB
+  if (state.tab === "mapa") {
+    if (relatorio.length === 0) {
+      html += '<div class="empty"><div class="empty-icon">🗺️</div><div class="empty-title">Nenhuma cidade cadastrada</div></div>';
+    } else {
+      html += '<div class="map-tip">🗺️ Clique em uma cidade para ver no Google Maps</div>';
+      relatorio.forEach(function(r) {
+        var url = "https://www.google.com/maps/search/" + encodeURIComponent(r.cidade + ", Brasil");
+        html += '<a class="map-city-link" href="' + url + '" target="_blank">';
+        html += '<div style="display:flex;align-items:center;gap:12px"><div class="map-city-icon">📍</div>';
+        html += '<div><div class="map-city-name">' + r.cidade + '</div><div class="map-city-sub">' + r.total + ' aliado' + (r.total!==1?'s':'') + '</div></div></div>';
+        html += '<div style="display:flex;align-items:center;gap:8px"><span class="city-count-badge">' + r.total + '</span><span style="color:#3d6a2d;font-size:18px">→</span></div>';
+        html += '</a>';
+      });
+    }
+  }
+
+  html += '</div>';
+
+  // MODAL FORM
+  if (state.modal === "form") {
+    html += '<div class="overlay"><div class="modal">';
+    html += '<div class="modal-header"><span class="modal-title">' + (state.editando ? '✏️ Editar Aliado' : '➕ Novo Aliado') + '</span>';
+    html += '<button class="modal-close" onclick="setState({modal:null,editando:null})">✕</button></div>';
+
+    // Foto
+    html += '<div class="field"><label>Foto (opcional)</label><div class="foto-wrap">';
+    html += '<div class="foto-preview">' + (state.form.foto ? '<img src="' + state.form.foto + '" alt="">' : '📷') + '</div>';
+    html += '<div class="foto-btns">';
+    html += '<button class="btn-ghost" style="font-size:12px;padding:7px 12px" onclick="document.getElementById(\'foto-input\').click()">' + (state.form.foto ? 'Trocar foto' : 'Adicionar foto') + '</button>';
+    if (state.form.foto) html += '<button class="btn-danger" style="font-size:12px;padding:7px 12px" onclick="setForm(\'foto\',\'\')">Remover</button>';
+    html += '</div></div>';
+    html += '<input id="foto-input" type="file" accept="image/*" style="display:none" onchange="handleFoto(event)"></div>';
+
+    html += '<div class="field"><label>Nome Completo *</label><input value="' + (state.form.nome||'').replace(/"/g,'&quot;') + '" oninput="setForm(\'nome\',this.value)" placeholder="Ex: João da Silva"></div>';
+    html += '<div class="field"><label>Telefone / WhatsApp</label><input type="tel" value="' + (state.form.telefone||'').replace(/"/g,'&quot;') + '" oninput="setForm(\'telefone\',this.value)" placeholder="Ex: 11999998888"></div>';
+    html += '<div class="field"><label>E-mail</label><input type="email" value="' + (state.form.email||'').replace(/"/g,'&quot;') + '" oninput="setForm(\'email\',this.value)" placeholder="Ex: joao@email.com"></div>';
+    html += '<div class="field"><label>Profissão</label><select onchange="setForm(\'profissao\',this.value)"><option value="">Selecione...</option>';
+    PROFISSOES.forEach(function(p){ html += '<option value="' + p + '"' + (state.form.profissao===p?' selected':'') + '>' + p + '</option>'; });
+    html += '</select></div>';
+    html += '<div class="field-row"><div class="field"><label>Cidade</label><input value="' + (state.form.cidade||'').replace(/"/g,'&quot;') + '" oninput="setForm(\'cidade\',this.value)" placeholder="Ex: São Paulo"></div>';
+    html += '<div class="field"><label>Bairro</label><input value="' + (state.form.bairro||'').replace(/"/g,'&quot;') + '" oninput="setForm(\'bairro\',this.value)" placeholder="Ex: Centro"></div></div>';
+    html += '<div class="field"><label>Data da Visita</label><input type="date" value="' + (state.form.dataVisita||'') + '" oninput="setForm(\'dataVisita\',this.value)"></div>';
+    html += '<div class="field"><label>Observação</label><input value="' + (state.form.observacao||'').replace(/"/g,'&quot;') + '" oninput="setForm(\'observacao\',this.value)" placeholder="Ex: Apoiador confirmado"></div>';
+    html += '<div class="modal-footer"><button class="btn-cancel" onclick="setState({modal:null,editando:null})">Cancelar</button>';
+    html += '<button class="btn-save" onclick="salvar()">💾 ' + (state.editando ? 'Salvar Alterações' : 'Cadastrar Aliado') + '</button></div>';
+    html += '</div></div>';
+  }
+
+  // MODAL CONFIRMA DELETE
+  if (state.confirmaDelete) {
+    html += '<div class="overlay"><div class="modal">';
+    html += '<div class="modal-header"><span class="modal-title">🗑️ Confirmar exclusão</span>';
+    html += '<button class="modal-close" onclick="setState({confirmaDelete:null})">✕</button></div>';
+    html += '<p class="confirm-text">Tem certeza que deseja excluir este contato? Esta ação não pode ser desfeita.</p>';
+    html += '<div class="confirm-btns"><button class="btn-confirm-cancel" onclick="setState({confirmaDelete:null})">Cancelar</button>';
+    html += '<button class="btn-confirm-del" onclick="deletar(' + state.confirmaDelete + ')">🗑️ Sim, excluir</button></div>';
+    html += '</div></div>';
+  }
+
+  document.getElementById("app").innerHTML = html;
+}
+
+function abrirEdit(c) {
+  setState({ modal:"form", editando:c, form:{ nome:c.nome||"", telefone:c.telefone||"", email:c.email||"", profissao:c.profissao||"", cidade:c.cidade||"", bairro:c.bairro||"", dataVisita:c.dataVisita||"", observacao:c.observacao||"", foto:c.foto||"" } });
+}
+
+function handleFoto(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) { setForm("foto", ev.target.result); };
+  reader.readAsDataURL(file);
+}
+
+render();
+</script>
+</body>
+</html>
