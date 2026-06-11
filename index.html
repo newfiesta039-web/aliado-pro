@@ -94,14 +94,13 @@ input, select, button, textarea { font-family: Georgia, serif; }
 .confirm-btns { display: flex; gap: 10px; }
 .btn-confirm-cancel { flex: 1; background: rgba(124,252,0,0.08); border: 1px solid rgba(124,252,0,0.25); border-radius: 12px; padding: 11px; color: #7cfc00; cursor: pointer; font-weight: 700; }
 .btn-confirm-del { flex: 1; background: rgba(220,50,50,0.12); border: 1px solid rgba(220,50,50,0.3); border-radius: 12px; padding: 11px; color: #ff6b6b; cursor: pointer; font-weight: 700; }
+.tel-display { font-family: Arial, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0.5px; font-size: 13px; color: #d4f7c5; }
 </style>
 </head>
 <body>
-
 <div id="app"></div>
-
 <script>
-var STORAGE_KEY = "aliado_pro_v2";
+var STORAGE_KEY = "aliado_pro_v3";
 var PROFISSOES = ["Vereador","Empresário","Professor","Médico","Advogado","Engenheiro","Comerciante","Agricultor","Servidor Público","Liderança Comunitária","Outro"];
 
 function loadContatos() {
@@ -109,6 +108,15 @@ function loadContatos() {
 }
 function saveContatos(lista) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(lista)); } catch(e) {}
+}
+
+// Formata telefone: (11) 99999-8888
+function formatTel(tel) {
+  if (!tel) return "";
+  var d = tel.replace(/\D/g,"");
+  if (d.length === 11) return "(" + d.slice(0,2) + ") " + d.slice(2,7) + "-" + d.slice(7);
+  if (d.length === 10) return "(" + d.slice(0,2) + ") " + d.slice(2,6) + "-" + d.slice(6);
+  return tel;
 }
 
 var state = {
@@ -120,9 +128,11 @@ var state = {
   modal: null,
   editando: null,
   confirmaDelete: null,
-  msgImport: "",
-  form: { nome:"", telefone:"", email:"", profissao:"", cidade:"", bairro:"", dataVisita:"", observacao:"", foto:"" }
+  msgImport: ""
 };
+
+// Formulário separado do state para não re-renderizar ao digitar
+var formData = { nome:"", telefone:"", email:"", profissao:"", cidade:"", bairro:"", dataVisita:"", observacao:"", foto:"" };
 
 function setState(obj) {
   Object.assign(state, obj);
@@ -162,13 +172,12 @@ function exportarPDF() {
       "<h3 style='margin:0 0 8px;color:#1a4a0d'>" + (i+1) + ". " + c.nome + "</h3>" +
       (c.profissao ? "<p style='margin:4px 0;color:#555'><b>Profissão:</b> " + c.profissao + "</p>" : "") +
       ((c.cidade||c.bairro) ? "<p style='margin:4px 0;color:#555'><b>Local:</b> " + [c.bairro,c.cidade].filter(Boolean).join(", ") + "</p>" : "") +
-      (c.telefone ? "<p style='margin:4px 0;color:#555'><b>WhatsApp:</b> " + c.telefone + "</p>" : "") +
+      (c.telefone ? "<p style='margin:4px 0;color:#555'><b>WhatsApp:</b> " + formatTel(c.telefone) + "</p>" : "") +
       (c.email ? "<p style='margin:4px 0;color:#555'><b>E-mail:</b> " + c.email + "</p>" : "") +
       (c.dataVisita ? "<p style='margin:4px 0;color:#555'><b>Data da visita:</b> " + new Date(c.dataVisita+"T12:00:00").toLocaleDateString("pt-BR") + "</p>" : "") +
       (c.observacao ? "<p style='margin:4px 0;color:#555'><b>Obs:</b> " + c.observacao + "</p>" : "") +
       "</div>";
   }).join("");
-
   var html = "<!DOCTYPE html><html><head><meta charset='utf-8'><title>AliadoPro</title>" +
     "<style>body{font-family:Arial,sans-serif;padding:32px;max-width:800px;margin:0 auto}h1{color:#1a4a0d;border-bottom:3px solid #2d7a1b;padding-bottom:12px}.resumo{background:#f0fdf0;padding:14px;border-radius:8px;margin-bottom:24px;border:1px solid #c6efc6}@media print{button{display:none}}</style>" +
     "</head><body>" +
@@ -176,20 +185,29 @@ function exportarPDF() {
     "<h1>🤝 AliadoPro — Lista de Contatos</h1>" +
     "<div class='resumo'><b>Total:</b> " + filtrados.length + " contatos &nbsp;|&nbsp; <b>Gerado em:</b> " + new Date().toLocaleDateString("pt-BR") + "</div>" +
     conteudo + "</body></html>";
-
   var janela = window.open("", "_blank");
   if (janela) { janela.document.write(html); janela.document.close(); }
 }
 
 function baixarModelo() {
-  var csv = "Nome,Telefone,Email,Profissao,Cidade,Bairro,DataVisita,Observacao\n";
-  csv += "João da Silva,11999998888,joao@email.com,Empresário,São Paulo,Centro,2024-04-01,Liderança no bairro\n";
-  csv += "Maria Souza,21988887777,maria@email.com,Professora,Rio de Janeiro,Copacabana,2024-04-02,Apoiadora confirmada\n";
-  var blob = new Blob(["\uFEFF" + csv], { type:"text/csv;charset=utf-8;" });
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement("a");
-  a.href = url; a.download = "modelo-aliados.csv"; a.click();
-  URL.revokeObjectURL(url);
+  var sep = ";";
+  var linhas = [
+    ["Nome","Telefone","Email","Profissao","Cidade","Bairro","DataVisita","Observacao"],
+    ["Joao da Silva","11999998888","joao@email.com","Empresario","Sao Luis","Centro","2024-04-01","Lideranca no bairro"],
+    ["Maria Souza","21988887777","maria@email.com","Professora","Fortaleza","Aldeota","2024-04-02","Apoiadora confirmada"],
+    ["Pedro Oliveira","85977776666","pedro@email.com","Vereador","Fortaleza","Meireles","2024-04-03","Apoio confirmado"]
+  ];
+  var csv = linhas.map(function(l){ return l.join(sep); }).join("\r\n");
+  var janela = window.open("", "_blank");
+  if (janela) {
+    janela.document.write("<html><head><meta charset='utf-8'><title>Modelo AliadoPro</title></head><body>");
+    janela.document.write("<h2 style='font-family:Arial;color:#1a4a0d'>📋 Modelo AliadoPro — Copie e cole no Excel</h2>");
+    janela.document.write("<p style='font-family:Arial;color:#555;margin-bottom:16px'>Copie o conteúdo abaixo, cole no Excel ou Google Sheets. Use ponto e vírgula como separador.</p>");
+    janela.document.write("<textarea style='width:100%;height:200px;font-family:monospace;font-size:13px;padding:10px'>" + csv + "</textarea>");
+    janela.document.write("<br><br><a href='data:text/csv;charset=utf-8," + encodeURIComponent("\uFEFF" + csv) + "' download='modelo-aliados.csv' style='background:#1a4a0d;color:#7cfc00;padding:10px 20px;border-radius:8px;text-decoration:none;font-family:Arial;font-weight:bold'>⬇️ Baixar arquivo CSV</a>");
+    janela.document.write("</body></html>");
+    janela.document.close();
+  }
 }
 
 function importarCSV(e) {
@@ -198,12 +216,12 @@ function importarCSV(e) {
   var reader = new FileReader();
   reader.onload = function(ev) {
     var texto = ev.target.result;
-    var linhas = texto.split("\n").filter(function(l){ return l.trim(); });
+    var linhas = texto.replace(/\r/g,"").split("\n").filter(function(l){ return l.trim(); });
     if (linhas.length < 2) return;
-    var header = linhas[0].split(",").map(function(h){ return h.trim().toLowerCase().replace(/[^a-z]/g,""); });
+    var sepH = linhas[0].includes(";") ? ";" : ","; var header = linhas[0].split(sepH).map(function(h){ return h.trim().toLowerCase().replace(/[^a-z]/g,""); });
     var novos = [];
     for (var i = 1; i < linhas.length; i++) {
-      var cols = linhas[i].split(",").map(function(c){ return c.trim().replace(/^"|"$/g,""); });
+      var sep2 = linhas[0].includes(";") ? ";" : ","; var cols = linhas[i].split(sep2).map(function(c){ return c.trim().replace(/^"|"$/g,""); });
       var obj = { id:Date.now()+i, nome:"", telefone:"", email:"", profissao:"", cidade:"", bairro:"", dataVisita:"", observacao:"", foto:"" };
       header.forEach(function(h, idx) {
         if (h.includes("nome")) obj.nome = cols[idx]||"";
@@ -217,11 +235,8 @@ function importarCSV(e) {
       });
       if (obj.nome) novos.push(obj);
     }
-    var msg = novos.length > 0 ? "✅ " + novos.length + " contato(s) importado(s)!" : "⚠️ Nenhum contato encontrado.";
-    if (novos.length > 0) {
-      state.contatos = state.contatos.concat(novos);
-      saveContatos(state.contatos);
-    }
+    var msg = novos.length > 0 ? "✅ " + novos.length + " contato(s) importado(s)!" : "⚠️ Nenhum contato encontrado. Use o modelo correto.";
+    if (novos.length > 0) { state.contatos = state.contatos.concat(novos); saveContatos(state.contatos); }
     setState({ msgImport: msg });
     setTimeout(function(){ setState({ msgImport: "" }); }, 4000);
   };
@@ -229,17 +244,28 @@ function importarCSV(e) {
   e.target.value = "";
 }
 
+function coletarForm() {
+  var fields = ['nome','telefone','email','cidade','bairro','dataVisita','observacao'];
+  fields.forEach(function(f) {
+    var el = document.getElementById('f-'+f);
+    if (el) formData[f] = el.value;
+  });
+  var sel = document.getElementById('f-profissao');
+  if (sel) formData.profissao = sel.value;
+}
+
 function salvar() {
-  if (!state.form.nome.trim()) return;
+  coletarForm();
+  if (!formData.nome.trim()) { alert("Por favor, preencha o nome!"); return; }
+  var contato = Object.assign({ id: state.editando ? state.editando.id : Date.now() }, formData);
   if (state.editando) {
-    state.contatos = state.contatos.map(function(c){
-      return c.id === state.editando.id ? Object.assign({}, c, state.form) : c;
-    });
+    state.contatos = state.contatos.map(function(c){ return c.id === state.editando.id ? contato : c; });
   } else {
-    state.contatos = state.contatos.concat([Object.assign({ id:Date.now() }, state.form)]);
+    state.contatos = state.contatos.concat([contato]);
   }
   saveContatos(state.contatos);
-  setState({ modal:null, editando:null, form:{ nome:"",telefone:"",email:"",profissao:"",cidade:"",bairro:"",dataVisita:"",observacao:"",foto:"" } });
+  formData = { nome:"", telefone:"", email:"", profissao:"", cidade:"", bairro:"", dataVisita:"", observacao:"", foto:"" };
+  setState({ modal:null, editando:null });
 }
 
 function deletar(id) {
@@ -248,16 +274,113 @@ function deletar(id) {
   setState({ confirmaDelete:null });
 }
 
-function setForm(key, val) {
-  state.form = Object.assign({}, state.form, { [key]: val });
+function abrirNovo() {
+  formData = { nome:"", telefone:"", email:"", profissao:"", cidade:"", bairro:"", dataVisita:"", observacao:"", foto:"" };
+  setState({ modal:"form", editando:null });
+}
+
+function abrirEdit(c) {
+  formData = { nome:c.nome||"", telefone:c.telefone||"", email:c.email||"", profissao:c.profissao||"", cidade:c.cidade||"", bairro:c.bairro||"", dataVisita:c.dataVisita||"", observacao:c.observacao||"", foto:c.foto||"" };
+  setState({ modal:"form", editando:c });
+}
+
+function handleFoto(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    formData.foto = ev.target.result;
+    var prev = document.getElementById('foto-preview');
+    if (prev) prev.innerHTML = '<img src="' + ev.target.result + '" alt="" style="width:100%;height:100%;object-fit:cover">';
+  };
+  reader.readAsDataURL(file);
+}
+
+function removerFoto() {
+  formData.foto = "";
+  var prev = document.getElementById('foto-preview');
+  if (prev) prev.innerHTML = '📷';
   render();
+}
+
+function filtrarCidade(val) {
+  state.filtroCidade = val;
+  renderCards();
+}
+
+function filtrarProfissao(val) {
+  state.filtroProfissao = val;
+  renderCards();
+}
+
+function buscar(val) {
+  state.busca = val;
+  renderCards();
+}
+
+function renderCards() {
+  // Only re-render content area, not the whole page
+  var filtrados = getFiltrados();
+  var cidades = getCidades();
+  
+  // Update stats
+  var statEls = document.querySelectorAll('.stat-value');
+  if (statEls.length >= 3) {
+    statEls[0].textContent = state.contatos.length;
+    statEls[1].textContent = cidades.length;
+    statEls[2].textContent = filtrados.length;
+  }
+  
+  // Update city filter options
+  var cidadeSelect = document.querySelector('.filter-cidade');
+  if (cidadeSelect) {
+    var currentVal = cidadeSelect.value;
+    var opts = '<option value="">🏙️ Todas as cidades</option>';
+    cidades.forEach(function(c){ opts += '<option value="' + c + '"' + (currentVal===c?' selected':'') + '>' + c + '</option>'; });
+    cidadeSelect.innerHTML = opts;
+  }
+  
+  // Update cards
+  var cardsContainer = document.getElementById('cards-container');
+  if (!cardsContainer) { render(); return; }
+  
+  if (filtrados.length === 0) {
+    cardsContainer.innerHTML = '<div class="empty"><div class="empty-icon">🤝</div>' +
+      '<div class="empty-title">' + (state.contatos.length===0 ? 'Nenhum aliado cadastrado' : 'Nenhum resultado') + '</div>' +
+      '<div>' + (state.contatos.length===0 ? 'Clique em "+ Novo" para começar' : 'Tente uma busca diferente') + '</div></div>';
+    return;
+  }
+  
+  var html = '<div class="cards">';
+  filtrados.forEach(function(c) {
+    var avatarContent = c.foto ? '<img src="' + c.foto + '" alt="">' : getInitials(c.nome);
+    html += '<div class="card">';
+    html += '<div class="card-top">';
+    html += '<div class="avatar">' + avatarContent + '</div>';
+    html += '<div class="card-info"><div class="card-name">' + c.nome + '</div>';
+    var sub = [c.profissao, c.bairro, c.cidade].filter(Boolean).join(" • ");
+    if (sub) html += '<div class="card-sub">' + sub + '</div>';
+    if (c.dataVisita) html += '<div class="card-date">📅 ' + new Date(c.dataVisita+"T12:00:00").toLocaleDateString("pt-BR") + '</div>';
+    html += '</div>';
+    html += '<div class="card-actions">';
+    html += '<button class="btn-edit" onclick=\'abrirEdit(' + JSON.stringify(c).replace(/'/g,"&#39;") + ')\'>✏️</button>';
+    html += '<button class="btn-danger" onclick="setState({confirmaDelete:' + c.id + '})">🗑️</button>';
+    html += '</div></div>';
+    html += '<div class="card-links">';
+    if (c.telefone) html += '<a class="link-btn link-btn-wa" href="https://wa.me/55' + c.telefone.replace(/\D/g,"") + '" target="_blank"><span>💬</span><div><div class="link-label link-label-wa">WhatsApp</div><div style="font-size:13px;color:#d4f7c5;margin-top:1px;font-family:Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0.5px">' + formatTel(c.telefone) + '</div></div></a>';
+    if (c.email) html += '<a class="link-btn link-btn-em" href="mailto:' + c.email + '"><span>📧</span><div><div class="link-label link-label-em">E-mail</div><div class="link-value">' + c.email + '</div></div></a>';
+    html += '</div>';
+    if (c.observacao) html += '<div class="card-obs">📝 ' + c.observacao + '</div>';
+    html += '</div>';
+  });
+  html += '</div>';
+  cardsContainer.innerHTML = html;
 }
 
 function render() {
   var filtrados = getFiltrados();
   var cidades = getCidades();
   var relatorio = getRelatorioCidade();
-
   var html = "";
 
   // Header
@@ -268,7 +391,7 @@ function render() {
   html += '<button class="btn-ghost" onclick="document.getElementById(\'import-input\').click()">📤 Importar</button>';
   html += '<input id="import-input" type="file" accept=".csv" style="display:none" onchange="importarCSV(event)">';
   html += '<button class="btn-ghost" onclick="exportarPDF()">📄 PDF</button>';
-  html += '<button class="btn-primary" onclick="setState({modal:\'form\',editando:null,form:{nome:\'\',telefone:\'\',email:\'\',profissao:\'\',cidade:\'\',bairro:\'\',dataVisita:\'\',observacao:\'\',foto:\'\'}})">+ Novo</button>';
+  html += '<button class="btn-primary" onclick="abrirNovo()">+ Novo</button>';
   html += '</div></div></div>';
 
   // Tabs
@@ -298,49 +421,50 @@ function render() {
   if (state.tab === "contatos") {
     html += '<div class="search-box">';
     html += '<div class="search-input-wrap"><span class="search-icon">🔍</span>';
-    html += '<input class="search-input" placeholder="Buscar por nome, cidade, bairro..." value="' + state.busca.replace(/"/g,'&quot;') + '" oninput="setState({busca:this.value})">';
+    html += '<input class="search-input" id="busca-input" placeholder="Buscar por nome, cidade, bairro..." value="' + state.busca.replace(/"/g,'&quot;') + '" oninput="buscar(this.value)">';
     if (state.busca) html += '<button class="search-clear" onclick="setState({busca:\'\'})">✕</button>';
     html += '</div>';
     html += '<div class="filters">';
-    html += '<select class="filter-sel' + (state.filtroCidade?' has-value':'') + '" onchange="setState({filtroCidade:this.value})">';
+    // Filtro cidade
+    html += '<select class="filter-sel filter-cidade' + (state.filtroCidade?' has-value':'') + '" onchange="filtrarCidade(this.value)">';
     html += '<option value="">🏙️ Todas as cidades</option>';
     cidades.forEach(function(c){ html += '<option value="' + c + '"' + (state.filtroCidade===c?' selected':'') + '>' + c + '</option>'; });
     html += '</select>';
-    html += '<select class="filter-sel' + (state.filtroProfissao?' has-value':'') + '" onchange="setState({filtroProfissao:this.value})">';
+    // Filtro profissão
+    html += '<select class="filter-sel' + (state.filtroProfissao?' has-value':'') + '" onchange="filtrarProfissao(this.value)">';
     html += '<option value="">💼 Todas profissões</option>';
     PROFISSOES.forEach(function(p){ html += '<option value="' + p + '"' + (state.filtroProfissao===p?' selected':'') + '>' + p + '</option>'; });
     html += '</select>';
     html += '</div></div>';
 
     if (filtrados.length === 0) {
-      html += '<div class="empty"><div class="empty-icon">🤝</div>';
+      html += '<div id="cards-container"><div class="empty"><div class="empty-icon">🤝</div>';
       html += '<div class="empty-title">' + (state.contatos.length===0 ? 'Nenhum aliado cadastrado' : 'Nenhum resultado') + '</div>';
       html += '<div>' + (state.contatos.length===0 ? 'Clique em "+ Novo" para começar' : 'Tente uma busca diferente') + '</div></div>';
     } else {
-      html += '<div class="cards">';
+      html += '<div id="cards-container"><div class="cards">';
       filtrados.forEach(function(c) {
-        var initials = getInitials(c.nome);
-        var avatarContent = c.foto ? '<img src="' + c.foto + '" alt="">' : initials;
+        var avatarContent = c.foto ? '<img src="' + c.foto + '" alt="">' : getInitials(c.nome);
         html += '<div class="card">';
         html += '<div class="card-top">';
         html += '<div class="avatar">' + avatarContent + '</div>';
         html += '<div class="card-info"><div class="card-name">' + c.nome + '</div>';
         var sub = [c.profissao, c.bairro, c.cidade].filter(Boolean).join(" • ");
         if (sub) html += '<div class="card-sub">' + sub + '</div>';
-        if (c.dataVisita) html += '<div class="card-date">📅 Visita: ' + new Date(c.dataVisita+"T12:00:00").toLocaleDateString("pt-BR") + '</div>';
+        if (c.dataVisita) html += '<div class="card-date">📅 ' + new Date(c.dataVisita+"T12:00:00").toLocaleDateString("pt-BR") + '</div>';
         html += '</div>';
         html += '<div class="card-actions">';
         html += '<button class="btn-edit" onclick=\'abrirEdit(' + JSON.stringify(c).replace(/'/g,"&#39;") + ')\'>✏️</button>';
         html += '<button class="btn-danger" onclick="setState({confirmaDelete:' + c.id + '})">🗑️</button>';
         html += '</div></div>';
         html += '<div class="card-links">';
-        if (c.telefone) html += '<a class="link-btn link-btn-wa" href="https://wa.me/55' + c.telefone.replace(/\D/g,"") + '" target="_blank"><span>💬</span><div><div class="link-label link-label-wa">WhatsApp</div><div class="link-value">' + c.telefone + '</div></div></a>';
+        if (c.telefone) html += '<a class="link-btn link-btn-wa" href="https://wa.me/55' + c.telefone.replace(/\D/g,"") + '" target="_blank"><span>💬</span><div><div class="link-label link-label-wa">WhatsApp</div><div style="font-size:13px;color:#d4f7c5;margin-top:1px;font-family:Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0.5px;">' + formatTel(c.telefone) + '</div></div></a>';
         if (c.email) html += '<a class="link-btn link-btn-em" href="mailto:' + c.email + '"><span>📧</span><div><div class="link-label link-label-em">E-mail</div><div class="link-value">' + c.email + '</div></div></a>';
         html += '</div>';
         if (c.observacao) html += '<div class="card-obs">📝 ' + c.observacao + '</div>';
         html += '</div>';
       });
-      html += '</div>';
+      html += '</div></div>';
     }
   }
 
@@ -375,14 +499,28 @@ function render() {
     if (relatorio.length === 0) {
       html += '<div class="empty"><div class="empty-icon">🗺️</div><div class="empty-title">Nenhuma cidade cadastrada</div></div>';
     } else {
-      html += '<div class="map-tip">🗺️ Clique em uma cidade para ver no Google Maps</div>';
+      html += '<div class="map-tip">📍 Clique em um aliado para ver sua localização exata no Google Maps (bairro + cidade + estado)</div>';
       relatorio.forEach(function(r) {
-        var url = "https://www.google.com/maps/search/" + encodeURIComponent(r.cidade + ", Brasil");
-        html += '<a class="map-city-link" href="' + url + '" target="_blank">';
-        html += '<div style="display:flex;align-items:center;gap:12px"><div class="map-city-icon">📍</div>';
-        html += '<div><div class="map-city-name">' + r.cidade + '</div><div class="map-city-sub">' + r.total + ' aliado' + (r.total!==1?'s':'') + '</div></div></div>';
-        html += '<div style="display:flex;align-items:center;gap:8px"><span class="city-count-badge">' + r.total + '</span><span style="color:#3d6a2d;font-size:18px">→</span></div>';
-        html += '</a>';
+        html += '<div class="city-card">';
+        html += '<div class="city-header"><div><div class="city-name">🏙️ ' + r.cidade + '</div><div style="font-size:12px;color:#3d6a2d;margin-top:2px">' + r.total + ' aliado' + (r.total!==1?'s':'') + '</div></div>';
+        html += '<span class="city-count-badge">' + r.total + '</span></div>';
+        html += '<div class="city-contacts">';
+        r.contatos.forEach(function(c) {
+          // Monta endereço preciso: bairro + cidade + Brasil
+          var endereco = [c.bairro, c.cidade, "Brasil"].filter(Boolean).join(", ");
+          var mapsUrl = "https://www.google.com/maps/search/" + encodeURIComponent(endereco);
+          var avatarContent = c.foto ? '<img src="' + c.foto + '" alt="" style="width:36px;height:36px;border-radius:9px;object-fit:cover">' : getInitials(c.nome);
+          html += '<a href="' + mapsUrl + '" target="_blank" style="display:flex;align-items:center;gap:10px;padding:10px;background:#0a1a08;border-radius:10px;text-decoration:none;border:1px solid #1d3d10;">';
+          html += '<div class="avatar" style="width:36px;height:36px;border-radius:9px;font-size:13px">' + avatarContent + '</div>';
+          html += '<div style="flex:1;min-width:0">';
+          html += '<div style="font-weight:700;font-size:13px;color:#d4f7c5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + c.nome + '</div>';
+          var loc = [c.bairro, c.cidade].filter(Boolean).join(", ");
+          if (loc) html += '<div style="font-size:11px;color:#5a8a4a;margin-top:2px">📍 ' + loc + '</div>';
+          html += '</div>';
+          html += '<span style="color:#3d6a2d;font-size:18px;flex-shrink:0">🗺️</span>';
+          html += '</a>';
+        });
+        html += '</div></div>';
       });
     }
   }
@@ -397,23 +535,25 @@ function render() {
 
     // Foto
     html += '<div class="field"><label>Foto (opcional)</label><div class="foto-wrap">';
-    html += '<div class="foto-preview">' + (state.form.foto ? '<img src="' + state.form.foto + '" alt="">' : '📷') + '</div>';
+    html += '<div class="foto-preview" id="foto-preview">' + (formData.foto ? '<img src="' + formData.foto + '" alt="" style="width:100%;height:100%;object-fit:cover">' : '📷') + '</div>';
     html += '<div class="foto-btns">';
-    html += '<button class="btn-ghost" style="font-size:12px;padding:7px 12px" onclick="document.getElementById(\'foto-input\').click()">' + (state.form.foto ? 'Trocar foto' : 'Adicionar foto') + '</button>';
-    if (state.form.foto) html += '<button class="btn-danger" style="font-size:12px;padding:7px 12px" onclick="setForm(\'foto\',\'\')">Remover</button>';
+    html += '<button class="btn-ghost" style="font-size:12px;padding:7px 12px" onclick="document.getElementById(\'foto-input\').click()">' + (formData.foto ? 'Trocar foto' : 'Adicionar foto') + '</button>';
+    if (formData.foto) html += '<button class="btn-danger" style="font-size:12px;padding:7px 12px" onclick="removerFoto()">Remover</button>';
     html += '</div></div>';
     html += '<input id="foto-input" type="file" accept="image/*" style="display:none" onchange="handleFoto(event)"></div>';
 
-    html += '<div class="field"><label>Nome Completo *</label><input value="' + (state.form.nome||'').replace(/"/g,'&quot;') + '" oninput="setForm(\'nome\',this.value)" placeholder="Ex: João da Silva"></div>';
-    html += '<div class="field"><label>Telefone / WhatsApp</label><input type="tel" value="' + (state.form.telefone||'').replace(/"/g,'&quot;') + '" oninput="setForm(\'telefone\',this.value)" placeholder="Ex: 11999998888"></div>';
-    html += '<div class="field"><label>E-mail</label><input type="email" value="' + (state.form.email||'').replace(/"/g,'&quot;') + '" oninput="setForm(\'email\',this.value)" placeholder="Ex: joao@email.com"></div>';
-    html += '<div class="field"><label>Profissão</label><select onchange="setForm(\'profissao\',this.value)"><option value="">Selecione...</option>';
-    PROFISSOES.forEach(function(p){ html += '<option value="' + p + '"' + (state.form.profissao===p?' selected':'') + '>' + p + '</option>'; });
+    html += '<div class="field"><label>Nome Completo *</label><input id="f-nome" value="' + (formData.nome||'').replace(/"/g,'&quot;') + '" placeholder="Ex: João da Silva" autocomplete="off"></div>';
+    html += '<div class="field"><label>Telefone / WhatsApp</label><input id="f-telefone" type="tel" value="' + (formData.telefone||'').replace(/"/g,'&quot;') + '" placeholder="Ex: 11999998888"></div>';
+    html += '<div class="field"><label>E-mail</label><input id="f-email" type="email" value="' + (formData.email||'').replace(/"/g,'&quot;') + '" placeholder="Ex: joao@email.com"></div>';
+    html += '<div class="field"><label>Profissão</label><select id="f-profissao"><option value="">Selecione...</option>';
+    PROFISSOES.forEach(function(p){ html += '<option value="' + p + '"' + (formData.profissao===p?' selected':'') + '>' + p + '</option>'; });
     html += '</select></div>';
-    html += '<div class="field-row"><div class="field"><label>Cidade</label><input value="' + (state.form.cidade||'').replace(/"/g,'&quot;') + '" oninput="setForm(\'cidade\',this.value)" placeholder="Ex: São Paulo"></div>';
-    html += '<div class="field"><label>Bairro</label><input value="' + (state.form.bairro||'').replace(/"/g,'&quot;') + '" oninput="setForm(\'bairro\',this.value)" placeholder="Ex: Centro"></div></div>';
-    html += '<div class="field"><label>Data da Visita</label><input type="date" value="' + (state.form.dataVisita||'') + '" oninput="setForm(\'dataVisita\',this.value)"></div>';
-    html += '<div class="field"><label>Observação</label><input value="' + (state.form.observacao||'').replace(/"/g,'&quot;') + '" oninput="setForm(\'observacao\',this.value)" placeholder="Ex: Apoiador confirmado"></div>';
+    html += '<div class="field-row">';
+    html += '<div class="field"><label>Cidade</label><input id="f-cidade" value="' + (formData.cidade||'').replace(/"/g,'&quot;') + '" placeholder="Ex: São Luís"></div>';
+    html += '<div class="field"><label>Bairro</label><input id="f-bairro" value="' + (formData.bairro||'').replace(/"/g,'&quot;') + '" placeholder="Ex: Centro"></div>';
+    html += '</div>';
+    html += '<div class="field"><label>Data da Visita</label><input id="f-dataVisita" type="date" value="' + (formData.dataVisita||'') + '"></div>';
+    html += '<div class="field"><label>Observação</label><input id="f-observacao" value="' + (formData.observacao||'').replace(/"/g,'&quot;') + '" placeholder="Ex: Apoiador confirmado"></div>';
     html += '<div class="modal-footer"><button class="btn-cancel" onclick="setState({modal:null,editando:null})">Cancelar</button>';
     html += '<button class="btn-save" onclick="salvar()">💾 ' + (state.editando ? 'Salvar Alterações' : 'Cadastrar Aliado') + '</button></div>';
     html += '</div></div>';
@@ -431,18 +571,6 @@ function render() {
   }
 
   document.getElementById("app").innerHTML = html;
-}
-
-function abrirEdit(c) {
-  setState({ modal:"form", editando:c, form:{ nome:c.nome||"", telefone:c.telefone||"", email:c.email||"", profissao:c.profissao||"", cidade:c.cidade||"", bairro:c.bairro||"", dataVisita:c.dataVisita||"", observacao:c.observacao||"", foto:c.foto||"" } });
-}
-
-function handleFoto(e) {
-  var file = e.target.files[0];
-  if (!file) return;
-  var reader = new FileReader();
-  reader.onload = function(ev) { setForm("foto", ev.target.result); };
-  reader.readAsDataURL(file);
 }
 
 render();
